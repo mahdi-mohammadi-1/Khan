@@ -1,0 +1,4 @@
+<?php
+namespace App\Http\Requests\Cms;
+use Illuminate\Foundation\Http\FormRequest;use Illuminate\Validation\Rule;
+class LocalizedEntityRequest extends FormRequest{public function authorize():bool{return $this->user()?->can('manage-content')??false;}public function rules():array{return['slug'=>['nullable','alpha_dash','max:120'],'image_id'=>['nullable','exists:media_assets,id'],'fallback_image'=>['nullable','string','max:500'],'website'=>['nullable','url','max:500'],'status'=>['required',Rule::in(['draft','published'])],'sort_order'=>['required','integer','min:0','max:10000'],'translations'=>['required','array'],'translations.en.title'=>['required','string','max:240'],'translations.fa.title'=>['required','string','max:240'],'translations.ru.title'=>['required','string','max:240'],'translations.*.eyebrow'=>['nullable','string','max:240'],'translations.*.summary'=>['nullable','string','max:3000'],'translations.*.description'=>['nullable','string','max:30000']];}}

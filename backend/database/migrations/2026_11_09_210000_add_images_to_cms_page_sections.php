@@ -1,0 +1,3 @@
+<?php
+use Illuminate\Database\Migrations\Migration;use Illuminate\Database\Schema\Blueprint;use Illuminate\Support\Facades\Schema;
+return new class extends Migration{public function up():void{Schema::table('cms_page_sections',function(Blueprint $t){$t->foreignId('image_id')->nullable()->after('section_key')->constrained('media_assets')->nullOnDelete();$t->foreignId('mobile_image_id')->nullable()->after('image_id')->constrained('media_assets')->nullOnDelete();$t->string('fallback_image',500)->nullable()->after('mobile_image_id');});}public function down():void{Schema::table('cms_page_sections',function(Blueprint $t){$t->dropConstrainedForeignId('mobile_image_id');$t->dropConstrainedForeignId('image_id');$t->dropColumn('fallback_image');});}};

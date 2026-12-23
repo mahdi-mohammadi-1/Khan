@@ -1,0 +1,3 @@
+<?php
+use Illuminate\Database\Migrations\Migration;use Illuminate\Database\Schema\Blueprint;use Illuminate\Support\Facades\Schema;
+return new class extends Migration{public function up():void{Schema::create('cms_audit_logs',function(Blueprint $t){$t->id();$t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();$t->string('entity_type',120)->index();$t->unsignedBigInteger('entity_id')->index();$t->string('action',20)->index();$t->text('before_data')->nullable();$t->text('after_data')->nullable();$t->timestamp('created_at')->useCurrent();$t->index(['entity_type','entity_id','created_at']);});}public function down():void{Schema::dropIfExists('cms_audit_logs');}};
