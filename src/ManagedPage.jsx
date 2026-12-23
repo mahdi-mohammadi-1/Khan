@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
 
-import { SharedHomeSections } from './HomeSection';
+import { OriginalCollections } from './OriginalCollections';
 
 export const ManagedPageDataContext = createContext({ pageData: null, lang: 'en' });
 
@@ -51,7 +51,7 @@ function ManagedHero({ hero }) {
   );
 }
 
-function ManagedSections({ page, pageData, contentRef }) {
+function ManagedSections({ page, pageData, contentRef, sharedSections }) {
   useEffect(() => {
     const root = contentRef.current;
     if (!root || !pageData) return;
@@ -60,7 +60,20 @@ function ManagedSections({ page, pageData, contentRef }) {
       element.dataset.cmsSection = `${page}:section-${index}`;
     });
 
-    (pageData.sections || []).forEach((section) => {
+    const slots = page === 'about' ? {1:1,2:3,4:2} : page === 'activities' ? {2:2,5:4} : {};
+    const shared = Object.entries(slots).flatMap(([slot, source]) => {
+      const record = sharedSections.find(section => section.section_key === 'section-'+source);
+      return record ? [{...record, section_key:'section-'+slot}] : [];
+    });
+    if (page === 'home') {
+      const sections = new Set(pageData.sections.map(section => section.section_key));
+      root.querySelectorAll('.tv-section').forEach((element,index) => {
+        if (index < 7) element.hidden = !sections.has('section-'+index);
+      });
+      const cta = root.querySelector('.kb-home-cta');
+      if (cta) { cta.dataset.cmsSection='home:home-cta'; cta.hidden=!sections.has('home-cta'); }
+    }
+    [...(pageData.sections || []), ...shared].forEach((section) => {
       const element = root.querySelector(`[data-cms-section="${page}:${section.section_key}"]`)
         || (section.section_key.match(/^section-(\d+)$/) ? root.querySelectorAll('.tv-section')[Number(section.section_key.match(/^section-(\d+)$/)[1])] : null);
       if (!element) return;
@@ -83,7 +96,7 @@ function ManagedSections({ page, pageData, contentRef }) {
 
       if (!section.items?.length) {
         if (page === 'home' && Array.isArray(section.items)) {
-          const lists = {'section-1': '.kb-visual-grid', 'section-5': '.kb-flag-row'};
+          const lists = {'section-1': '.kb-visual-grid', 'section-2':'.kb-sector-mosaic','section-3':'.kb-principle-list','section-4':'.kb-process-list','section-5': '.kb-flag-row','section-6':'.kb-project-feature'};
           if (lists[section.section_key]) element.querySelector(lists[section.section_key])?.replaceChildren();
         }
         return;
@@ -117,7 +130,7 @@ function ManagedSections({ page, pageData, contentRef }) {
         if (imageNode && itemImage) imageNode.src = itemImage;
       });
     });
-  }, [contentRef, page, pageData]);
+  }, [contentRef, page, pageData, sharedSections]);
 
   return null;
 }
@@ -228,8 +241,8 @@ export default function ManagedPage({ page, lang = 'en', children }) {
     return () => controller.abort();
   }, [page, lang]);
   const simpleContact = page === 'contact';
-  const collection = ['products', 'news', 'projects', 'services'].includes(page) ? page : null;
-  const extras = page === 'home' ? ['news', 'facts', 'partners', 'testimonials'] : page === 'news' ? ['gallery'] : page === 'services' ? ['faqs'] : [];
+  
+  const extras = page === 'home' ? ['facts', 'testimonials'] : page === 'news' ? ['gallery'] : [];
   const onCollectionReady = useCallback((type, hasItems) => {
     setLoadedCollections((current) => current[type] === hasItems ? current : { ...current, [type]: hasItems });
   }, []);
@@ -257,11 +270,11 @@ export default function ManagedPage({ page, lang = 'en', children }) {
       <div className={loadedClasses}>
         {!simpleContact && <ManagedHero hero={pageData?.heroes?.[0]} />}
         <div ref={contentRef} className={!simpleContact && pageData?.heroes?.length ? 'cms-hide-static-hero' : ''}>
-          {!simpleContact && page !== 'home' && <ManagedSections page={page} pageData={pageData} contentRef={contentRef} />}
-          <SharedHomeSections.Provider value={sharedSections}>{children}</SharedHomeSections.Provider>
+          {!simpleContact && <ManagedSections sharedSections={sharedSections} page={page} pageData={pageData} contentRef={contentRef} />}
+          <OriginalCollections key={page+lang} page={page} lang={lang} contentRef={contentRef}/>
+          {children}
         </div>
       </div>
-      {collection && <StructuredCollection type={collection} lang={lang} onReady={onCollectionReady} />}
       {extras.map((type) => <StructuredCollection key={type} type={type} lang={lang} onReady={onCollectionReady} />)}
     </>
     </ManagedPageDataContext.Provider>
